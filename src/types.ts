@@ -15,6 +15,11 @@ export interface StorageLike {
    * Set a key with a value, or update it if it exists.
    */
   setItem: (key: string, value: string) => void
+
+  /**
+   * Remove a key if it exists.
+   */
+  removeItem?: (key: string) => void
 }
 
 /**
@@ -108,5 +113,15 @@ declare module 'pinia' {
      * Warning: this is for advances usecases, make sure you know what you're doing
      */
     $persist: () => void
+
+    /**
+     * Clear persisted copies and notify other tabs.
+     */
+    $clear: () => void
+
+    /**
+     * Clear persisted copies and notify other tabs.
+     */
+    $clearPersistedState: () => void
   }
 }

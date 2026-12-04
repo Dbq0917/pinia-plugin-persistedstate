@@ -59,6 +59,28 @@ In this example, the store will be persisted under `__persisted__store` key inst
 > [!WARNING] USING NUXT ?
 > Global key within Nuxt is passed through module option as a string template instead of a function. Read more in the [Nuxt module documentation](/frameworks/nuxt).
 
+## Cross-tab reconciliation
+
+When the same persistent key is used in more than one tab, the plugin reconciles edits instead of letting the last full snapshot overwrite earlier ones.
+
+- Every write gets a monotonically increasing `revision.version` and a per-instance `revision.tab`.
+- Before writing, the latest stored copy is read and only the fields changed in the current tab are applied to it.
+- Remote copies are compared by revision. Newer revisions win, equal revisions are ordered by `tab`, and older copies are ignored.
+- Updates are announced through `BroadcastChannel`. A transport echoing this instance's own copy back is ignored.
+- Clearing writes a tombstone revision, broadcasts it, and prevents a stale tab from restoring old content.
+
+The serialized payload is an envelope containing `revision` and `state`. Existing non-versioned payloads are still read as revision `0`.
+
+## Clearing persisted state
+
+Every store exposes `$clear` and `$clearPersistedState`. Both reset persisted fields to their initial values, write a clear tombstone, and notify other tabs:
+
+```ts
+const store = useStore()
+
+store.$clear()
+```
+
 ## Multiple persistences per-store
 
 There may be specific use cases where you need to persist data from a single store to different storages. The `persist` option also accepts an array of configurations.

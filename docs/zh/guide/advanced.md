@@ -59,6 +59,28 @@ defineStore('store', {
 > [!WARNING] 使用 NUXT ？
 > Nuxt 中的全局key通过 module 项作为字符串模板而不是函数传递。在 [Nuxt 模块文档 ](/frameworks/nuxt)中阅读更多内容。
 
+## 跨 tab 合并
+
+当多个 tab 使用同一个持久化 key 时，插件会合并编辑，而不是让后写入的完整快照覆盖先写入的内容。
+
+- 每次写入都会获得单调递增的 `revision.version` 和当前实例的 `revision.tab`。
+- 写入前会读取存储中的最新副本，只把当前 tab 相对基线的字段变更合并进去。
+- 收到远端副本时先比较 revision：版本更高者生效，同版本按 `tab` 排序，过期副本直接忽略。
+- 更新通过 `BroadcastChannel` 广播；被传输层回灌的自身副本会被忽略。
+- 清除会写入墓碑 revision 并广播，阻止过期 tab 把旧内容写回来。
+
+序列化后的数据是一个包含 `revision` 和 `state` 的 envelope。已有的无版本文档会按 revision `0` 读取。
+
+## 清除持久化状态
+
+每个 store 都提供 `$clear` 和 `$clearPersistedState`。两者都会把持久化字段重置为初始值、写入清除墓碑，并通知其他 tab：
+
+```ts
+const store = useStore()
+
+store.$clear()
+```
+
 ## 存储的多个持久性
 
 可能存在需要将数据从一个存储持久化到不同存储的特定用例。 `persist` 选项也接受数组配置。
